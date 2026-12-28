@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geneste rollende cirkels (polytrochoïden, n = 1 tot 4) met symmetriekaart</title>
+<style>
+:root{--bg:#f4f5f7;--paneel:#ffffff;--rand:#c9ccd2;--tekst:#222;--zacht:#777;--knop:#eef0f3;--knoph:#e2e6ec;--accent:#1f5fd6}
+body.donker{--bg:#0e1013;--paneel:#1a1d22;--rand:#3a3f47;--tekst:#e6e6e6;--zacht:#9aa0a8;--knop:#262a30;--knoph:#30353d;--accent:#5b9bff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:13px/1.35 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tekst)}
+#app{display:flex;height:100vh;padding:8px;gap:0}
+.zone{border:2px groove var(--rand);border-radius:6px;background:var(--paneel);display:flex;flex-direction:column;min-width:0;position:relative;padding:18px 8px 8px}
+.zone>.titel{position:absolute;top:-1px;left:10px;transform:translateY(-50%);background:var(--paneel);padding:0 6px;font-weight:700;font-size:14px}
+#zone1{width:330px;flex:none;overflow-y:auto;padding:18px 10px 10px}
+#zone2{flex:1 1 0}
+#zone3{flex:1 1 0}
+.goot{width:8px;cursor:col-resize;flex:none}
+.goot:hover{background:var(--knoph)}
+h4{margin:2px 0 4px;font-size:13px}
+hr{border:none;border-top:1px solid var(--rand);margin:10px 0}
+.rij{display:flex;align-items:center;gap:6px;margin:3px 0}
+.rij label{flex:1}
+input,select,button{font:inherit;color:var(--tekst);background:var(--paneel);border:1px solid var(--rand);border-radius:3px;padding:2px 4px}
+input[type=number]{width:70px}
+button{background:var(--knop);cursor:pointer;padding:3px 8px}
+button:hover{background:var(--knoph)}
+button:disabled{opacity:.5;cursor:default}
+input:focus,select:focus,button:focus,canvas:focus{outline:2px solid var(--accent);outline-offset:1px}
+.klein{font-size:11px;color:var(--zacht)}
+table.param{border-collapse:collapse;width:100%}
+table.param th{text-align:left;font-size:12px;padding:1px 2px}
+table.param td{padding:1px 2px}
+table.param input[type=number]{width:58px}
+.knoppen{display:flex;gap:4px}
+.knoppen button{flex:1}
+#animwrap{flex:1;min-height:0;position:relative}
+#anim{position:absolute;inset:0;width:100%;height:100%;display:block}
+#schuiver{display:flex;align-items:center;gap:8px;margin-top:6px}
+#schuiver input[type=range]{flex:1}
+#info{margin-top:6px;font-size:12px;white-space:normal}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--rand)}
+.tab{border:1px solid var(--rand);border-bottom:none;border-radius:4px 4px 0 0;padding:4px 12px;cursor:pointer;background:var(--knop)}
+.tab.actief{background:var(--paneel);font-weight:600;position:relative;top:1px}
+.tabinhoud{flex:1;min-height:0;display:none;flex-direction:column;padding-top:6px}
+.tabinhoud.actief{display:flex}
+#kaartbalk{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#kaartbalk .rechts{margin-left:auto;display:flex;gap:4px}
+#legende{margin:4px 0}
+#legende .stalen{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:3px}
+.staal{display:inline-block;width:16px;height:13px;border:1px solid #000;vertical-align:middle;margin-right:2px}
+#kaartwrap{flex:1;min-height:0;position:relative;border:1px solid var(--rand)}
+#kaart{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#kaartstatus{font-size:12px;padding-top:3px}
+#analyse{flex:1;overflow:auto;font:13px/1.45 Consolas,"Courier New",monospace;padding:8px 10px;white-space:pre-wrap}
+#analyse .kop{font:700 14px "Segoe UI",system-ui,sans-serif;display:block;margin-top:8px}
+#analyse .resultaat{font-weight:700;font-size:14px}
+#analyse .klein{font:12px "Segoe UI",system-ui,sans-serif}
+.waarschuwing{color:#c0392b;font-size:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ======================= ZONE 1: INVOER ======================= -->
+  <div class="zone" id="zone1"><div class="titel">1 · Invoer</div>
+    <h4>Orde</h4>
+    <div class="rij"><label for="n">n (rollende cirkels, 1–4)</label><input id="n" type="number" min="1" max="4" step="1" value="2"></div>
+    <hr>
+    <h4>Cirkels</h4>
+    <table class="param" id="paramtabel"></table>
+    <div class="klein" style="margin-top:3px">type: cirkel k rolt aan de buitenkant (epi) of binnenkant (hypo) van cirkel k−1. a<sub>k</sub>, θ<sub>k</sub>: hoe snel cirkel k+1 over cirkel k rolt en waar hij start. De stand van de laatste tekenarm kies je met arg(c).</div>
+    <div class="rij" style="margin-top:6px"><label for="duur">Duur (s)</label><input id="duur" type="number" min="1" max="300" step="1" value="15"></div>
+    <div class="rij"><label for="c">c (complex)</label><input id="c" type="text" value="1" style="width:110px"></div>
+    <div class="klein">c vermenigvuldigt de tekenarm van de laatste cirkel (|c|&lt;1 verkort, |c|&gt;1 verlengd). Bv. 1 · 0.5 · 1.8 · 1+0.5i</div>
+    <hr>
+    <h4>Weergave spoor</h4>
+    <div class="rij"><label for="lijn">Lijndikte (px)</label><input id="lijn" type="number" min="0.5" max="20" step="0.5" value="2"></div>
+    <div class="rij"><label for="verloop">Kleurverloop</label><select id="verloop"></select></div>
+    <div class="rij"><label for="kleur">Vaste kleur</label><input id="kleur" type="color" value="#d62728" style="width:60px;padding:0"></div>
+    <hr>
+    <h4>Animatie</h4>
+    <div class="knoppen"><button id="herstart">Herstart</button><button id="pauze">Pauze</button></div>
+    <div class="rij"><button id="reset" style="flex:1">Reset</button><label style="flex:1"><input id="donker" type="checkbox"> Donkere modus</label></div>
+    <hr>
+    <h4>Delen</h4>
+    <div class="knoppen"><button id="kopieerlink">Kopieer link naar deze curve</button></div>
+    <div class="klein" id="linklabel">De invoer staat in de adresbalk (URL-parameters). Wie de link opent, ziet dezelfde curve.</div>
+    <hr>
+    <h4>Export</h4>
+    <div class="waarschuwing" id="iframewaarschuwing" style="display:none">Deze pagina draait in een voorbeeldvenster (bv. SharePoint of Teams). Daar blokkeert de browser het opslaan. Download het HTML-bestand en open het rechtstreeks in Edge of Chrome.</div>
+    <div class="rij"><label for="res">Resolutie (px)</label><select id="res"><option>720</option><option selected>1080</option><option>1440</option><option>2160</option></select></div>
+    <div class="rij"><label for="fps">Beelden/s</label><select id="fps"><option>24</option><option selected>30</option><option>60</option></select></div>
+    <div class="knoppen"><button id="exp_mp4">MP4…</button><button id="exp_lottie">Lottie…</button><button id="exp_svg">SVG…</button></div>
+    <div class="rij"><label><input id="svg_alleen" type="checkbox" checked> SVG: enkel de curve (zonder cirkels en stralen)</label></div>
+    <div class="rij"><label><input id="svg_bg" type="checkbox"> SVG: met achtergrondkleur</label></div>
+    <div class="klein" id="exportlabel"></div>
+    <hr>
+    <div class="klein">Toetsen (klik eerst op kaart of animatie): pijltjes = selectie op de kaart verschuiven, Shift = per 10, Ctrl = enkel kaart verschuiven, muiswiel / + / − = zoomen, Home = naar selectie, klik = veld kiezen.</div>
+  </div>
+  <div class="goot" id="goot1"></div>
+  <!-- ======================= ZONE 2: ANIMATIE ======================= -->
+  <div class="zone" id="zone2"><div class="titel">2 · Animatie</div>
+    <div id="animwrap"><canvas id="anim" tabindex="0"></canvas></div>
+    <div id="schuiver"><b>Re(c)</b><span>0</span><input id="cre" type="range" min="0" max="15" step="0.01" value="1"><span>15</span><span id="crelabel" style="width:42px;text-align:right">1.00</span><button id="cre1">Re(c) = 1</button></div>
+    <div id="info"></div>
+  </div>
+  <div class="goot" id="goot2"></div>
+  <!-- ======================= ZONE 3: SYMMETRIE ======================= -->
+  <div class="zone" id="zone3"><div class="titel">3 · Symmetrie</div>
+    <div class="tabs"><div class="tab actief" data-tab="tab_kaart">Symmetriekaart</div><div class="tab" data-tab="tab_analyse">Wiskundige analyse</div></div>
+    <div class="tabinhoud actief" id="tab_kaart">
+      <div id="kaartbalk">Horizontaal <select id="as_h"></select> Verticaal <select id="as_v"></select>
+        <div class="rechts"><button id="naarsel">Naar selectie</button><button id="zoomin">+</button><button id="zoomuit">−</button></div></div>
+      <div class="klein" id="vastlabel"></div>
+      <div id="legende"></div>
+      <div id="kaartwrap"><canvas id="kaart" tabindex="0"></canvas></div>
+      <div id="kaartstatus"></div>
+    </div>
+    <div class="tabinhoud" id="tab_analyse"><div id="analyse"></div></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ==========================================================================
+   Geneste rollende cirkels (polytrochoïden) – HTML5-versie van polytrochoide_v10.py
+
+   z(t) = Σ_{k=1}^{n+1} A_k e^{i(ω_k t/g + ψ_k)}
+   A_k = (−1)^{k−1}(R_k + R_{k+1})  (R_{n+2} = 0),  A_{n+1} wordt met c vermenigvuldigd
+   ω_k = Σ_{j<k}(R_j+R_{j+1})a_j + R_{k+1}a_k,  ψ_k = φ_1+…+φ_min(k,n)
+   g = ggd(ω),  Δ_k = (ω_{k+1}−ω_k)/g,  s_rot = ggd(Δ)
+   Teken: sign(R_k) = sign(R_{k−1}) bij epi, −sign(R_{k−1}) bij hypo.
+   ========================================================================== */
+const N_MAX_ORDE = 4;
+
+/* ---------------------------------------------------------------- kleuren */
+const THEMA = {
+  licht: {naam:'licht', bg:'#ffffff', assen:'#ececec', grijs:'#d0d0d0', spoor:'#d62728',
+    cirkels:['#111111','#1f5fd6','#1e9e3e','#8e44ad','#e67e22'], arm:'#a8a8a8', rand:'#ffffff',
+    neutraal:'#ffffff', raster:'#b4b4b4', cirkelveld:'#d9d9d9', tekst:'#222222'},
+  donker: {naam:'donker', bg:'#14161a', assen:'#262a30', grijs:'#454b54', spoor:'#ff5a4f',
+    cirkels:['#e8e8e8','#5b9bff','#4cd07a','#c08bff','#ffa94d'], arm:'#6b7078', rand:'#14161a',
+    neutraal:'#14161a', raster:'#4a4f57', cirkelveld:'#3a3f47', tekst:'#e6e6e6'}
+};
+const cirkelKleur = (th, j) => th.cirkels[(j - 1) % th.cirkels.length];
+const PALET = [[230,25,35],[255,135,0],[255,215,0],[40,170,60],[30,100,230],[75,0,160],[190,60,220],
+  [0,200,220],[240,50,170],[170,230,40],[150,85,30],[255,150,190],[0,128,128],[0,40,110],[128,128,0],
+  [128,0,0],[180,160,255],[255,190,140],[120,120,120],[20,20,20]];
+function hsv2rgb(h, s, v){ const i=Math.floor(h*6), f=h*6-i, p=v*(1-s), q=v*(1-f*s), t=v*(1-(1-f)*s);
+  const [r,g,b]=[[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][((i%6)+6)%6]; return [r*255|0,g*255|0,b*255|0]; }
+const paletKleur = i => i < PALET.length ? PALET[i] : hsv2rgb((i*0.618034)%1, 0.85, 0.95);
+const GRADIENTEN = {
+  'Regenboog': null,
+  'Zonsondergang': ['#2d1e6b','#8f2d8a','#e8465b','#ff9a3c','#ffd25a'],
+  'Oceaan': ['#03256c','#1768ac','#06bee1','#7fe7dc'],
+  'Vuur': ['#5a0000','#a50f15','#f03b20','#feb24c','#ffe066'],
+  'Viridis': ['#440154','#3b528b','#21918c','#5ec962','#fde725'],
+  'Magma': ['#1b0c41','#51127c','#b73779','#fc8961','#fcfdbf'],
+  'Bos': ['#0b3d20','#1e7b3c','#6cbf4b','#d9ed92'],
+  'Pastel': ['#ffb3ba','#ffdfba','#ffffba','#baffc9','#bae1ff','#e0bbff']
+};
+const GEEN_VERLOOP = 'Geen (vaste kleur)';
+const hexRgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+const rgbHex = c => '#' + c.map(v => Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
+function kleurLut(naam, n=256){
+  const stops = GRADIENTEN[naam], lut = [];
+  for (let k=0;k<n;k++){
+    const f=k/n;
+    if (stops===null){ lut.push(hsv2rgb(f,0.9,0.95)); continue; }
+    const u=1-Math.abs(2*f-1), x=u*(stops.length-1), i=Math.min(Math.floor(x), stops.length-2);
+    const a=hexRgb(stops[i]), b=hexRgb(stops[i+1]), w=x-i;
+    lut.push([0,1,2].map(q => (a[q]+(b[q]-a[q])*w)|0));
+  }
+  return lut;
+}
+function kleurIndex(j, n, s, niveaus){ s=Math.max(1, s||1); return Math.floor((((j*s)/n)%1)*niveaus)%niveaus; }
+
+/* ---------------------------------------------------------------- rekenen */
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ const t=a%b; a=b; b=t; } return a; }
+const ggdLijst = l => l.reduce((g,x)=>gcd(g,x),0);
+const SUB = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','-':'₋'};
+const sub = x => String(x).split('').map(ch => SUB[ch]||ch).join('');
+// complexe getallen als [re, im]
+const cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1], a[0]*b[1]+a[1]*b[0]];
+const cadd=(a,b)=>[a[0]+b[0], a[1]+b[1]];
+const cexp=t=>[Math.cos(t), Math.sin(t)];
+const cscale=(a,s)=>[a[0]*s, a[1]*s];
+const cabs=a=>Math.hypot(a[0],a[1]);
+
+function gewichten(R){
+  const n=R.length-1, Rx=R.concat([0]), W=[];
+  for (let k=0;k<=n;k++){ W.push([]); for (let j=0;j<n;j++) W[k].push(j<k ? Rx[j]+Rx[j+1] : (j===k ? Rx[k+1] : 0)); }
+  return W;
+}
+function analyse(R, a, cNul){
+  const n=R.length-1, W=gewichten(R);
+  const w=W.map(r => r.reduce((s,x,j)=>s+x*a[j],0));
+  const actief=[]; for (let k=0;k<=n;k++) if (!(cNul && k===n)) actief.push(k);
+  const g=ggdLijst(actief.map(k=>w[k]));
+  if (g===0) return {w, actief, g:0, nu:null, delta:null, s:null};
+  const nu=w.map(x=>Math.round(x/g)), delta=[];
+  for (let k=0;k<n;k++) delta.push(nu[k+1]-nu[k]);
+  const s=ggdLijst(actief.map(k=>nu[k]-nu[actief[0]]));
+  return {w, actief, g, nu, delta, s};
+}
+
+class Systeem {
+  constructor(R, a, theta, c, nMax=100000){
+    this.R=R.slice(); this.a=a.slice(); this.theta=theta.slice(); this.n=R.length-1;
+    this.phi=theta.map(x=>x*Math.PI/180); this.c=c;
+    const cNul = c[0]===0 && c[1]===0;
+    const an=analyse(this.R, this.a, cNul);
+    if (an.g===0) throw new Error('alle hoeksnelheden zijn 0; de figuur is een stilstaand punt.');
+    Object.assign(this, {an, w:an.w, g:an.g, nu:an.nu, s:an.s, delta:an.delta});
+    const n=this.n, Rx=this.R.concat([0]);
+    this.A=[]; for (let k=0;k<=n;k++) this.A.push([((k%2)?-1:1)*(Rx[k]+Rx[k+1]),0]);
+    this.A[n]=cmul(this.A[n], c);
+    this.psi=[]; for (let k=0;k<=n;k++){ let s=0; for (let j=0;j<Math.min(k+1,n);j++) s+=this.phi[j]; this.psi.push(s); }
+    const nuMax=Math.max(1, ...an.actief.map(k=>Math.abs(this.nu[k])));
+    this.N=Math.max(5000, Math.min(nMax, 500*nuMax));
+    this.ZX=new Float64Array(this.N+1); this.ZY=new Float64Array(this.N+1);
+    const act=[]; for (let k=0;k<=n;k++) if (cabs(this.A[k])!==0) act.push(k);
+    let rm=0;
+    for (let m=0;m<=this.N;m++){
+      const t=2*Math.PI*m/this.N; let x=0,y=0;
+      for (const k of act){ const e=cexp(this.nu[k]*t+this.psi[k]); const p=cmul(this.A[k],e); x+=p[0]; y+=p[1]; }
+      this.ZX[m]=x; this.ZY[m]=y; rm=Math.max(rm, Math.hypot(x,y));
+    }
+    const kand=[Math.abs(R[0]), rm];
+    for (let j=1;j<=n;j++){ let s=0; for (let i=0;i<j;i++) s+=Math.abs(R[i]+R[i+1]); kand.push(s+Math.abs(R[j])); }
+    let s=0; for (let i=0;i<n;i++) s+=Math.abs(R[i]+R[i+1]); kand.push(s+Math.abs(R[n])*Math.max(1,cabs(c)));
+    this.rmax=Math.max(...kand);
+  }
+  staat(t){
+    const s=t/this.g, R=this.R, a=this.a, phi=this.phi;
+    const C=[[0,0]], U=[[1,0]];
+    for (let j=0;j<this.n;j++){
+      C.push(cadd(C[j], cmul(U[j], cscale(cexp(R[j+1]*a[j]*s+phi[j]), R[j]+R[j+1]))));
+      U.push(cscale(cmul(U[j], cexp((R[j]+R[j+1])*a[j]*s+phi[j])), -1));
+    }
+    const M=C.map((Cj,j)=>cadd(Cj, cscale(U[j], R[j])));
+    const z=cadd(C[this.n], cmul(cscale(U[this.n], R[this.n]), this.c));
+    return {C, M, z};
+  }
+}
+class Kader { constructor(b,h,rmax,marge=0.92){ this.ox=b/2; this.oy=h/2; this.s=marge*Math.min(b,h)/(2*rmax); }
+  p(z){ return [this.ox+z[0]*this.s, this.oy-z[1]*this.s]; } }
+
+/* ---------------------------------------------------------------- tekenen (venster en video) */
+class Tekenaar {
+  constructor(sys, th, W, H, {lijn=2, spoorLijn=2, gradient=null, kleur=null}={}){
+    Object.assign(this, {sys, th, W, H, lw:lijn, lws:spoorLijn, kleur:kleur||th.spoor});
+    this.K=new Kader(W,H,sys.rmax);
+    this.lut=gradient ? kleurLut(gradient).map(rgbHex) : null;
+    if (this.lut){ this.ci=new Uint16Array(sys.N+1); for (let j=0;j<=sys.N;j++) this.ci[j]=kleurIndex(j,sys.N,sys.s,256); }
+    this.px=new Float64Array(sys.N+1); this.py=new Float64Array(sys.N+1);
+    for (let j=0;j<=sys.N;j++){ this.px[j]=this.K.ox+sys.ZX[j]*this.K.s; this.py[j]=this.K.oy-sys.ZY[j]*this.K.s; }
+    this.basis=document.createElement('canvas'); this.basis.width=W; this.basis.height=H;
+    const d=this.basis.getContext('2d'); const K=this.K, lw=this.lw;
+    d.fillStyle=th.bg; d.fillRect(0,0,W,H); d.lineCap='round'; d.lineJoin='round';
+    d.strokeStyle=th.assen; d.lineWidth=Math.max(0.5,lw/2);
+    d.beginPath(); d.moveTo(0,K.oy); d.lineTo(W,K.oy); d.moveTo(K.ox,0); d.lineTo(K.ox,H); d.stroke();
+    d.strokeStyle=th.grijs; d.lineWidth=lw*0.75; d.beginPath(); d.moveTo(this.px[0],this.py[0]);
+    for (let j=1;j<=sys.N;j++) d.lineTo(this.px[j],this.py[j]); d.stroke();
+    const k1=cirkelKleur(th,1); d.strokeStyle=k1; d.lineWidth=lw;
+    d.beginPath(); d.arc(K.ox,K.oy,sys.R[0]*K.s,0,2*Math.PI); d.stroke();
+    d.beginPath(); d.moveTo(K.ox,K.oy); d.lineTo(...K.p([sys.R[0],0])); d.stroke();
+    this.stip(d,[0,0],1.5*lw,k1);
+    this.spoor=document.createElement('canvas'); this.spoor.width=W; this.spoor.height=H;
+    this.ds=this.spoor.getContext('2d'); this.reset();
+  }
+  reset(){ this.ds.clearRect(0,0,this.W,this.H); this.ds.drawImage(this.basis,0,0); this.vorige=0; }
+  stip(d,z,r,kleur,rand){ const [x,y]=this.K.p(z); d.beginPath(); d.arc(x,y,r,0,2*Math.PI); d.fillStyle=kleur; d.fill();
+    if (rand){ d.strokeStyle=rand; d.lineWidth=Math.max(0.5,this.lw/2); d.stroke(); } }
+  kleurBij(i){ return this.lut ? this.lut[this.ci[i]] : this.kleur; }
+  tekenSpoor(a,b){
+    const d=this.ds; d.lineWidth=this.lws; d.lineCap='round'; d.lineJoin='round';
+    if (!this.lut){ d.strokeStyle=this.kleur; d.beginPath(); d.moveTo(this.px[a],this.py[a]); for (let j=a+1;j<=b;j++) d.lineTo(this.px[j],this.py[j]); d.stroke(); return; }
+    let i=a;
+    while (i<b){ const k=this.ci[i]; let j=i; while (j<b && this.ci[j]===k) j++;
+      d.strokeStyle=this.lut[k]; d.beginPath(); d.moveTo(this.px[i],this.py[i]); for (let m=i+1;m<=j;m++) d.lineTo(this.px[m],this.py[m]); d.stroke(); i=j; }
+  }
+  beeld(frac, doel){
+    const sys=this.sys, th=this.th, K=this.K, lw=this.lw;
+    const idx=Math.round(frac*sys.N);
+    if (idx<this.vorige) this.reset();
+    if (idx>this.vorige){ this.tekenSpoor(this.vorige, idx); this.vorige=idx; }
+    const d=doel.getContext('2d'); d.drawImage(this.spoor,0,0);
+    const e=sys.staat(2*Math.PI*frac), C=e.C, M=e.M, pen=this.kleurBij(Math.min(idx,sys.N));
+    d.lineCap='round'; d.lineJoin='round';
+    d.strokeStyle=th.arm; d.lineWidth=Math.max(0.5,lw/2);
+    for (let j=0;j<sys.n;j++){ d.beginPath(); d.moveTo(...K.p(C[j])); d.lineTo(...K.p(C[j+1])); d.stroke(); }
+    d.lineWidth=lw;
+    for (let j=1;j<=sys.n;j++){ const kl=cirkelKleur(th,j+1); d.strokeStyle=kl;
+      const [x,y]=K.p(C[j]); d.beginPath(); d.arc(x,y,Math.abs(sys.R[j])*K.s,0,2*Math.PI); d.stroke();
+      d.beginPath(); d.moveTo(x,y); d.lineTo(...K.p(M[j])); d.stroke(); }
+    d.strokeStyle=pen; d.beginPath(); d.moveTo(...K.p(C[sys.n])); d.lineTo(...K.p(e.z)); d.stroke();
+    for (let j=1;j<=sys.n;j++) this.stip(d,C[j],1.5*lw,cirkelKleur(th,j+1));
+    this.stip(d,e.z,2.5*lw,pen,th.rand);
+  }
+}
+
+/* ---------------------------------------------------------------- Lottie */
+const _kleur = h => { if (typeof h!=='string') h=rgbHex(h); return hexRgb(h).map(v=>+(v/255).toFixed(4)).concat([1]); };
+const _vast = k => ({a:0,k});
+const _r = x => Math.round(x*100)/100;
+const _pad = (pts,gesloten=false) => ({i:pts.map(()=>[0,0]), o:pts.map(()=>[0,0]), v:pts.map(([x,y])=>[_r(x),_r(y)]), c:gesloten});
+const _tr = () => ({ty:'tr',p:_vast([0,0]),a:_vast([0,0]),s:_vast([100,100]),r:_vast(0),o:_vast(100),sk:_vast(0),sa:_vast(0)});
+const _lijn = (kleur,w,anim) => ({ty:'st',c:anim||_vast(_kleur(kleur)),o:_vast(100),w:_vast(w),lc:2,lj:2,ml:4});
+const _vul = (kleur,anim) => ({ty:'fl',c:anim||_vast(_kleur(kleur)),o:_vast(100),r:1});
+const _groep = (nm,items) => ({ty:'gr',nm,it:items.concat([_tr()])});
+const _ks = () => ({o:_vast(100),r:_vast(0),p:_vast([0,0,0]),a:_vast([0,0,0]),s:_vast([100,100,100])});
+const _laag = (nm,ind,shapes,op) => ({ddd:0,ind,ty:4,nm,sr:1,ks:_ks(),ao:0,shapes,ip:0,op,st:0,bm:0});
+const _anim = w => ({a:1,k:w.map((s,t)=>({t,s,h:1}))});
+const _lineair = (t0,v0,t1,v1) => ({a:1,k:[{t:t0,s:[v0],i:{x:[1],y:[1]},o:{x:[0],y:[0]}},{t:t1,s:[v1]}]});
+function maakLottie(sys, th, S, fps, duur, {spoorLijn=2, gradient=null, kleur=null}={}, maxPunten=6000){
+  const K=new Kader(S,S,sys.rmax), N=Math.max(1,Math.round(fps*duur)), op=N+1;
+  const lw=Math.max(1.5,S/450), lws=spoorLijn*lw/2, vasteKleur=kleur||th.spoor;
+  const stap=Math.max(1,Math.ceil(sys.N/maxPunten)), idx=[];
+  for (let j=0;j<=sys.N;j+=stap) idx.push(j); if (idx[idx.length-1]!==sys.N) idx.push(sys.N);
+  const pts=idx.map(j=>K.p([sys.ZX[j],sys.ZY[j]])), tp=idx.map(j=>2*Math.PI*j/sys.N);
+  let spoorlaag, penKleur=null;
+  if (gradient){
+    const niveaus=Math.max(8,Math.min(64,Math.floor(1024/Math.max(1,sys.s||1)))), lut=kleurLut(gradient,niveaus);
+    const ci=idx.map(j=>kleurIndex(j,sys.N,sys.s,niveaus)), stukken=[]; let i=0;
+    while (i<idx.length-1){ const k=ci[i]; let j=i; while (j<idx.length-1 && ci[j]===k) j++;
+      const f0=tp[i]/(2*Math.PI)*N, f1=tp[j]/(2*Math.PI)*N;
+      stukken.push(_groep('stuk '+stukken.length,[{ty:'sh',ks:_vast(_pad(pts.slice(i,j+1)))},
+        {ty:'tm',s:_vast(0),e:_lineair(+f0.toFixed(3),0,+Math.max(f1,f0+0.01).toFixed(3),100),o:_vast(0),m:1}, _lijn(lut[k],lws)]));
+      i=j; }
+    spoorlaag=_laag('spoor',6,stukken,op);
+    const w=[]; for (let f=0;f<=N;f++) w.push(_kleur(lut[kleurIndex(Math.round(f/N*sys.N),sys.N,sys.s,niveaus)]));
+    penKleur=_anim(w);
+  } else {
+    const cum=[0]; for (let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+    const L=cum[cum.length-1]||1, trim=[]; let j=0;
+    for (let f=0;f<=N;f++){ const t=2*Math.PI*f/N; while (j<tp.length-2 && tp[j+1]<t) j++;
+      let a=tp[j+1]>tp[j] ? (t-tp[j])/(tp[j+1]-tp[j]) : 0; a=Math.min(1,Math.max(0,a));
+      trim.push([+(100*(cum[j]+a*(cum[j+1]-cum[j]))/L).toFixed(4)]); }
+    spoorlaag=_laag('spoor',6,[_groep('afgelegd spoor',[{ty:'sh',ks:_vast(_pad(pts))},{ty:'tm',s:_vast(0),e:_anim(trim),o:_vast(0),m:1},_lijn(vasteKleur,lws)])],op);
+  }
+  const E=[]; for (let f=0;f<=N;f++) E.push(sys.staat(2*Math.PI*f/N));
+  const P=z=>K.p(z).map(_r);
+  const animLijn=(fa,fb)=>({ty:'sh',ks:_anim(E.map(e=>[_pad([K.p(fa(e)),K.p(fb(e))])]))});
+  const animEllips=(f,d)=>({ty:'el',p:_anim(E.map(e=>P(f(e)))),s:_vast([_r(d),_r(d)]),d:1});
+  const n=sys.n, middel=[], stralen=[], cirkels=[], armen=[];
+  stralen.push(_groep('tekenarm',[animLijn(e=>e.C[n],e=>e.z),_lijn(vasteKleur,lw,penKleur)]));
+  for (let j=n;j>=1;j--){ const kl=cirkelKleur(th,j+1);
+    middel.push(_groep('m'+(j+1),[animEllips(e=>e.C[j],3*lw),_vul(kl)]));
+    stralen.push(_groep('straal R'+(j+1),[animLijn(e=>e.C[j],e=>e.M[j]),_lijn(kl,lw)]));
+    cirkels.push(_groep('cirkel R'+(j+1),[animEllips(e=>e.C[j],2*Math.abs(sys.R[j])*K.s),_lijn(kl,lw)]));
+    armen.push(_groep('arm '+j,[animLijn(e=>e.C[j-1],e=>e.C[j]),_lijn(th.arm,lw/2)])); }
+  const k1=cirkelKleur(th,1), r1d=2*sys.R[0]*K.s;
+  const lagen=[
+    _laag('tekenpunt',1,[_groep('punt',[animEllips(e=>e.z,5*lw),_lijn(th.rand,lw*0.6),_vul(vasteKleur,penKleur)])],op),
+    _laag('middelpunten',2,middel,op), _laag('stralen',3,stralen,op), _laag('cirkels',4,cirkels,op), _laag('armen',5,armen,op),
+    spoorlaag,
+    _laag('vast',7,[
+      _groep('straal R1',[{ty:'sh',ks:_vast(_pad([K.p([0,0]),K.p([sys.R[0],0])]))},_lijn(k1,lw)]),
+      _groep('cirkel R1',[{ty:'el',p:_vast(P([0,0])),s:_vast([_r(r1d),_r(r1d)]),d:1},_lijn(k1,lw)]),
+      _groep('volledig spoor',[{ty:'sh',ks:_vast(_pad(pts))},_lijn(th.grijs,lw*0.75)]),
+      _groep('assen',[{ty:'sh',ks:_vast(_pad([[0,K.oy],[S,K.oy]]))},{ty:'sh',ks:_vast(_pad([[K.ox,0],[K.ox,S]]))},_lijn(th.assen,lw/2)])],op),
+    {ddd:0,ind:8,ty:1,nm:'achtergrond',sr:1,ks:_ks(),ao:0,sw:S,sh:S,sc:th.bg,ip:0,op,st:0,bm:0}];
+  return {v:'5.7.4',fr:fps,ip:0,op,w:S,h:S,nm:'Polytrochoide',ddd:0,assets:[],layers:lagen};
+}
+
+/* ---------------------------------------------------------------- SVG */
+function maakSvg(sys, th, S, {frac=0, alleenCurve=false, achtergrond=true, spoorLijn=2, gradient=null, kleur=null}={}, maxPunten=20000){
+  const K=new Kader(S,S,sys.rmax), lw=S/450, lws=spoorLijn*lw/2, vasteKleur=kleur||th.spoor, f2=v=>v.toFixed(2);
+  const lijn=(a,b,kl,w)=>{ const [xa,ya]=K.p(a),[xb,yb]=K.p(b); return `<line x1="${f2(xa)}" y1="${f2(ya)}" x2="${f2(xb)}" y2="${f2(yb)}" stroke="${kl}" stroke-width="${f2(w)}" stroke-linecap="round"/>`; };
+  const cirkel=(z,r,kl,gevuld)=>{ const [x,y]=K.p(z); return gevuld ? `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="${kl}"/>`
+    : `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="none" stroke="${kl}" stroke-width="${f2(lw)}"/>`; };
+  const uit=[`<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">`];
+  if (achtergrond) uit.push(`<rect width="${S}" height="${S}" fill="${th.bg}"/>`);
+  const k1=cirkelKleur(th,1);
+  if (!alleenCurve){
+    uit.push(`<g stroke="${th.assen}" stroke-width="${f2(lw/2)}"><line x1="0" y1="${f2(K.oy)}" x2="${S}" y2="${f2(K.oy)}"/><line x1="${f2(K.ox)}" y1="0" x2="${f2(K.ox)}" y2="${S}"/></g>`);
+    uit.push(cirkel([0,0],sys.R[0]*K.s,k1)); uit.push(lijn([0,0],[sys.R[0],0],k1,lw)); }
+  const stap=Math.max(1,Math.ceil(sys.N/maxPunten)), idx=[];
+  for (let j=0;j<=sys.N;j+=stap) idx.push(j); if (idx[idx.length-1]!==sys.N) idx.push(sys.N);
+  const pts=idx.map(j=>K.p([sys.ZX[j],sys.ZY[j]]));
+  const stijl=`fill="none" stroke-width="${f2(lws)}" stroke-linecap="round" stroke-linejoin="round"`;
+  uit.push('<g id="kromme">');
+  if (gradient){ const niveaus=128, lut=kleurLut(gradient,niveaus), ci=idx.map(j=>kleurIndex(j,sys.N,sys.s,niveaus)); let i=0;
+    while (i<idx.length-1){ const k=ci[i]; let j=i; while (j<idx.length-1 && ci[j]===k) j++;
+      uit.push(`<polyline points="${pts.slice(i,j+1).map(([x,y])=>f2(x)+','+f2(y)).join(' ')}" stroke="${rgbHex(lut[k])}" ${stijl}/>`); i=j; }
+  } else uit.push(`<polyline points="${pts.map(([x,y])=>f2(x)+','+f2(y)).join(' ')}" stroke="${vasteKleur}" ${stijl}/>`);
+  uit.push('</g>');
+  if (!alleenCurve){
+    const e=sys.staat(2*Math.PI*frac), C=e.C, M=e.M;
+    const pen=gradient ? rgbHex(kleurLut(gradient,256)[kleurIndex(Math.round(frac*sys.N),sys.N,sys.s,256)]) : vasteKleur;
+    uit.push('<g id="mechanisme">');
+    for (let j=0;j<sys.n;j++) uit.push(lijn(C[j],C[j+1],th.arm,lw/2));
+    for (let j=1;j<=sys.n;j++){ const kl=cirkelKleur(th,j+1); uit.push(cirkel(C[j],Math.abs(sys.R[j])*K.s,kl), lijn(C[j],M[j],kl,lw)); }
+    uit.push(lijn(C[sys.n],e.z,pen,lw), cirkel([0,0],1.5*lw,k1,true));
+    for (let j=1;j<=sys.n;j++) uit.push(cirkel(C[j],1.5*lw,cirkelKleur(th,j+1),true));
+    uit.push(cirkel(e.z,2.5*lw,pen,true),'</g>');
+  }
+  uit.push('</svg>'); return uit.join('\n');
+}
+
+/* ---------------------------------------------------------------- hulpfuncties invoer */
+function leesComplex(tekst){
+  const t=tekst.trim().replace(/\s+/g,'').replace(/,/g,'.').replace(/[jJI]/g,'i');
+  if (!t) throw new Error('c is leeg (gebruik bv. 1).');
+  const getal='(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
+  let m;
+  if ((m=t.match(new RegExp('^([+-]?'+getal+')$')))) return chk([+m[1],0]);
+  if ((m=t.match(new RegExp('^([+-]?(?:'+getal+')?)i$')))) return chk([0, imag(m[1])]);
+  if ((m=t.match(new RegExp('^([+-]?'+getal+')([+-](?:'+getal+')?)i$')))) return chk([+m[1], imag(m[2])]);
+  throw new Error(`c = "${tekst}" is geen geldig complex getal (bv. 1, 0.5, 1+0.5i).`);
+  function imag(s){ return s===''||s==='+' ? 1 : s==='-' ? -1 : +s; }
+  function chk(c){ if (!isFinite(c[0])||!isFinite(c[1])||cabs(c)>1000) throw new Error('|c| moet eindig zijn en hoogstens 1000.'); return c; }
+}
+const g_ = x => +x.toPrecision(6);
+function cTekst(c){ return c[1]===0 ? String(g_(c[0])) : `${g_(c[0])}${c[1]>=0?'+':''}${g_(c[1])}i`; }
+function delers(n){ n=Math.abs(n); const d=[]; for (let i=1;i<=n;i++) if (n%i===0) d.push(i); return d; }
+function onderlingCopriem(R){ for (let i=0;i<R.length;i++) for (let j=i+1;j<R.length;j++) if (gcd(R[i],R[j])!==1) return false; return true; }
+const _getal = x => (x<0?'M':'') + String(g_(Math.abs(x))).replace('.','p');
+function bestandsnaam(sys){
+  const R=sys.R; let naam='R'+Math.abs(R[0]);
+  for (let k=1;k<R.length;k++) naam += (((R[k]>0)===(R[k-1]>0))?'E':'H') + Math.abs(R[k]);
+  naam += 'A' + sys.a.map(_getal).join('_');
+  if (sys.theta.some(t=>t!==0)) naam += 'T' + sys.theta.map(_getal).join('_');
+  if (!(sys.c[0]===1 && sys.c[1]===0)){ naam += 'C' + _getal(sys.c[0]); if (sys.c[1]!==0) naam += '_' + _getal(sys.c[1]) + 'i'; }
+  return naam;
+}
+/* Opslaan: eerst een opslagvenster (map en naam kiezen) via de File System Access API
+   (Edge, Chrome). Lukt dat niet, dan klassieke download naar de standaardmap. */
+async function kiesBestand(naam, ext, mime, beschrijving){
+  if (!window.showSaveFilePicker) return null;               // niet ondersteund -> klassieke download
+  try {
+    return await window.showSaveFilePicker({suggestedName: naam+'.'+ext,
+      types:[{description: beschrijving, accept: {[mime.split(';')[0]]: ['.'+ext]}}]});
+  } catch(e){
+    if (e && e.name==='AbortError') return 'geannuleerd';
+    return null;                                               // bv. geblokkeerd in een iframe
+  }
+}
+async function schrijf(handle, inhoud, naam, type){
+  const blob = inhoud instanceof Blob ? inhoud : new Blob([inhoud], {type});
+  if (handle && handle!=='geannuleerd'){
+    const w = await handle.createWritable(); await w.write(blob); await w.close();
+    return `Opgeslagen als ${handle.name} in de gekozen map.`;
+  }
+  download(blob, naam, type);
+  return `${naam} is gedownload naar de standaard downloadmap van de browser (meestal Downloads). `+
+         `Je browser ondersteunt hier geen keuze van map.`;
+}
+function download(inhoud, naam, type){
+  const blob = inhoud instanceof Blob ? inhoud : new Blob([inhoud], {type});
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download=naam; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+
+/* ---------------------------------------------------------------- symmetrieraster */
+function symRaster(R, a, h, v, xs, ys, cNul){
+  const n=R.length-1, W=gewichten(R), a0=a.slice(); a0[h]=0; if (v!==null) a0[v]=0;
+  const kn=cNul ? n : n+1, basis=W.map(r=>r.reduce((s,x,j)=>s+x*a0[j],0));
+  const out=new Int32Array(xs.length*ys.length), w=new Array(kn);
+  for (let r=0;r<ys.length;r++){ const y=ys[r];
+    for (let c=0;c<xs.length;c++){ const x=xs[c];
+      for (let k=0;k<kn;k++) w[k]=basis[k]+W[k][h]*x+(v!==null?W[k][v]*y:0);
+      let g=0; for (let k=0;k<kn;k++) g=gcd(g,w[k]);
+      let d=0; for (let k=1;k<kn;k++) d=gcd(d,w[k]-w[0]);
+      out[r*xs.length+c] = g===0 ? -1 : (d===0 ? 0 : Math.round(d/g));
+    } }
+  return out;
+}
+
+/* ---------------------------------------------------------------- analysetekst */
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function analyseHtml(sys){
+  const R=sys.R, a=sys.a, n=sys.n, Rx=R.concat([0]), uit=[];
+  const kop=t=>uit.push(`<span class="kop">${esc(t)}</span>`);
+  const r=(t='',stijl='')=>uit.push(stijl ? `<span class="${stijl}">${esc(t)}</span>\n` : esc(t)+'\n');
+  const q=x=>x<0?`(${x})`:String(x);
+  kop('1. Basisgegevens');
+  r(`orde n = ${n}   (${n+1} cirkels: 1 vaste en ${n} rollende)`);
+  r('|R|       ' + R.map((x,k)=>`|R${sub(k+1)}| = ${Math.abs(x)}`).join('   '));
+  r('stralen   ' + R.map((x,k)=>`R${sub(k+1)} = ${x}`).join('   ') + `   (R${sub(n+2)} = 0)`);
+  r('a         ' + a.map((x,j)=>`a${sub(j+1)} = ${x}`).join('   '));
+  r('θ (°)     ' + sys.theta.map((x,j)=>`θ${sub(j+1)} = ${x}`).join('   '));
+  const ac=cabs(sys.c);
+  r(`c = ${cTekst(sys.c)}   (|c| = ${g_(ac)}: ${Math.abs(ac-1)<1e-12?'gewoon':ac<1?'verkort':'verlengd'})`);
+  r('teken: sign(R_k) = sign(R_k−1) bij epi, −sign(R_k−1) bij hypo','klein');
+  for (let k=1;k<=n;k++){ const epi=(R[k]>0)===(R[k-1]>0);
+    r(`cirkel ${k+1} rolt ${epi?'epi (buiten)':'hypo (binnen)'} op cirkel ${k}: R${sub(k+1)} = ${R[k]>0?'+':'−'}${Math.abs(R[k])}, middelpuntsafstand |R${sub(k)} + R${sub(k+1)}| = ${Math.abs(R[k-1]+R[k])}`,'klein'); }
+  r();
+  kop('2. Amplitudes   A_k = (−1)^(k−1) (R_k + R_k+1)');
+  for (let k=0;k<=n;k++){ const teken=k%2===0?'+':'−', basis=((k%2)?-1:1)*(Rx[k]+Rx[k+1]);
+    const extra=(k===n && !(sys.c[0]===1&&sys.c[1]===0)) ? ` · c = ${cTekst(sys.A[k])}` : '';
+    r(`A${sub(k+1)} = ${teken}(${R[k]} + ${q(Rx[k+1])}) = ${basis}${extra}`); }
+  r();
+  kop('3. Hoeksnelheden   ω_k = Σ_{j<k} (R_j + R_j+1) a_j + R_k+1 a_k');
+  for (let k=0;k<=n;k++){ const delen=[]; for (let j=0;j<k;j++) delen.push(`(${R[j]} + ${q(R[j+1])})·${q(a[j])}`);
+    if (k<n) delen.push(`${q(Rx[k+1])}·${q(a[k])}`); r(`ω${sub(k+1)} = ${delen.length?delen.join(' + '):'0'} = ${sys.w[k]}`); }
+  r();
+  kop('4. Beginfasen   ψ_k = φ_1 + … + φ_min(k,n)');
+  for (let k=0;k<=n;k++){ let gr=0; for (let j=0;j<Math.min(k+1,n);j++) gr+=sys.theta[j]; r(`ψ${sub(k+1)} = ${gr}° = ${(gr*Math.PI/180).toFixed(4)} rad`); }
+  r();
+  const actief=sys.an.actief;
+  kop('5. Grootste gemene deler en herschaalde hoeksnelheden');
+  if (actief.length<n+1) r(`c = 0: fasor ${n+1} valt weg en telt niet mee.`,'klein');
+  r(`g = ggd(${actief.map(k=>sys.w[k]).join(', ')}) = ${sys.g}`);
+  r('ν_k = ω_k / g:   ' + actief.map(k=>`ν${sub(k+1)} = ${sys.nu[k]}`).join('   '));
+  r(`controle: ggd(ν) = ${ggdLijst(actief.map(k=>sys.nu[k]))}`,'klein');
+  r();
+  kop('6. Frequentieverschillen   Δ_k = ν_k+1 − ν_k = (R_k a_k + R_k+2 a_k+1) / g');
+  const ax=a.concat([0]);
+  for (let k=0;k<n;k++){
+    if (!actief.includes(k+1)){ r(`Δ${sub(k+1)}: fasor ${k+2} is weggevallen (c = 0) en telt niet mee.`,'klein'); continue; }
+    const formule=Math.round((R[k]*a[k]+Rx[k+2]*ax[k+1])/sys.g);
+    r(`Δ${sub(k+1)} = ${sys.nu[k+1]} − ${q(sys.nu[k])} = ${sys.delta[k]}    ((${q(R[k])}·${q(a[k])} + ${q(Rx[k+2])}·${q(ax[k+1])}) / ${sys.g} = ${formule})`); }
+  r();
+  kop('7. Rotatiesymmetrie   s_rot = ggd(Δ_1, …, Δ_n)');
+  if (sys.s===0) r('Alle actieve fasoren draaien even snel: de kromme is een cirkel (oneindige symmetrie).','resultaat');
+  else {
+    const lijst=[]; for (let k=0;k<n;k++) if (actief.includes(k+1)) lijst.push(sys.delta[k]);
+    r(`s_rot = ggd(${lijst.join(', ')}) = ${sys.s}`,'resultaat');
+    const hoek=(((360*sys.nu[0]/sys.s)%360)+360)%360;
+    r(`z(t + 2π/${sys.s}) = e^(i·2π·${q(sys.nu[0])}/${sys.s}) · z(t):   een tijdverschuiving over 2π/${sys.s} draait de kromme over ${g_(hoek)}°.`);
+    r(`De kromme heeft ${sys.s}-voudige rotatiesymmetrie (kleinste hoek ${g_(360/sys.s)}°).`);
+    if (onderlingCopriem(R)) r(`R${sub(1)} = ${R[0]} is deelbaar door s_rot: ${R[0]%sys.s===0?'ja':'nee'}`,'klein');
+    else r('De stralen zijn niet onderling copriem; s_rot hoeft dan geen deler van R1 te zijn.','klein');
+  }
+  r(); r('De beginfasen ψ_k spelen geen rol voor s_rot. Fasoren met A_k = 0 tellen niet mee.','klein');
+  return uit.join('');
+}
+
+/* ---------------------------------------------------------------- symmetriekaart */
+const $ = id => document.getElementById(id);
+const kaart = {
+  cx:0, cy:0, zoom:26, R:null, a:null, h:0, v:1, sel:null, cNul:false, filter:{}, gepland:false, sleep:null,
+  canvas:$('kaart'),
+  zetOrde(n){
+    const namen=[]; for (let j=0;j<n;j++) namen.push('a'+(j+1));
+    const hs=$('as_h'), vs=$('as_v'), oudH=hs.value, oudV=vs.value;
+    hs.innerHTML=namen.map(x=>`<option>${x}</option>`).join('');
+    vs.innerHTML=namen.concat(['—']).map(x=>`<option>${x}</option>`).join('');
+    hs.value=namen.includes(oudH)?oudH:'a1';
+    let v=(namen.concat(['—']).includes(oudV) && oudV!==hs.value) ? oudV : null;
+    if (v===null){ const andere=namen.filter(x=>x!==hs.value); v=andere.length?andere[0]:'—'; }
+    vs.value=v; this.leesAssen();
+  },
+  leesAssen(){ this.h=parseInt($('as_h').value.slice(1))-1; const vv=$('as_v').value; this.v=vv==='—'?null:parseInt(vv.slice(1))-1; },
+  assenGewijzigd(welke){
+    const hs=$('as_h'), vs=$('as_v');
+    if (hs.value===vs.value){ const namen=[...hs.options].map(o=>o.value);
+      if (welke==='h'){ const andere=namen.filter(x=>x!==hs.value); vs.value=andere.length?andere[0]:'—'; }
+      else { hs.value=namen.filter(x=>x!==vs.value)[0]; } }
+    this.leesAssen();
+    if (this.a){ this.sel=this.huidigeSel(); this.vastTekst(); this.centreer(); }
+    this.plan();
+  },
+  huidigeSel(){ return [this.a[this.h], this.v!==null ? this.a[this.v] : 0]; },
+  vastTekst(){ const andere=this.a.map((x,j)=>j!==this.h&&j!==this.v ? `a${j+1} = ${x}` : null).filter(Boolean);
+    $('vastlabel').textContent = andere.length ? 'Vast: '+andere.join(', ') : ''; },
+  zetParameters(R, a, centreer, cNul){
+    const nieuw=!this.R || R.join()!==this.R.join();
+    this.R=R.slice(); this.a=a.slice(); this.cNul=cNul; this.sel=this.huidigeSel();
+    if (nieuw) this.bouwLegende();
+    if (centreer){ this.cx=this.sel[0]; this.cy=this.sel[1]; }
+    this.vastTekst(); this.plan();
+  },
+  bouwLegende(){
+    const oud=this.filter; this.filter={};
+    const ds=delers(this.R[0]).slice(1);
+    let html='Toon deler (en veelvouden): <button id="alle">Alle</button> <button id="geen">Geen</button><div class="stalen">';
+    ds.forEach((d,i)=>{ this.filter[d]=(d in oud)?oud[d]:true;
+      html+=`<label><span class="staal" style="background:${rgbHex(paletKleur(i))}"></span><input type="checkbox" data-d="${d}" ${this.filter[d]?'checked':''}>${d}</label>`; });
+    html+='</div>';
+    if (!ds.length) html+='<div class="klein">(R1 = 1 heeft geen delers &gt; 1)</div>';
+    if (!onderlingCopriem(this.R)) html+='<div class="waarschuwing">Let op: de stralen zijn niet onderling copriem; s is dan niet altijd een deler van R1.</div>';
+    const L=$('legende'); L.innerHTML=html;
+    L.querySelectorAll('input[data-d]').forEach(cb=>cb.addEventListener('change',()=>{ this.filter[+cb.dataset.d]=cb.checked; this.plan(); }));
+    $('alle').onclick=()=>this.alleDelers(true); $('geen').onclick=()=>this.alleDelers(false);
+  },
+  alleDelers(w){ for (const d in this.filter) this.filter[d]=w; $('legende').querySelectorAll('input[data-d]').forEach(cb=>cb.checked=w); this.plan(); },
+  kleur(s, th){
+    if (s===0) return hexRgb(th.cirkelveld);
+    if (s<=1) return hexRgb(th.neutraal);
+    const ds=Object.keys(this.filter).map(Number), actief=ds.filter(d=>this.filter[d]);
+    if (!actief.some(d=>s%d===0)) return hexRgb(th.neutraal);
+    return paletKleur(ds.includes(s) ? ds.indexOf(s) : ds.length+s);
+  },
+  sBij(x,y){ return symRaster(this.R,this.a,this.h,this.v,[x],[y],this.cNul)[0]; },
+  plan(){ if (!this.gepland){ this.gepland=true; requestAnimationFrame(()=>{ this.gepland=false; this.teken(); }); } },
+  maat(){ const c=this.canvas, W=Math.max(1,c.clientWidth|0), H=Math.max(1,c.clientHeight|0); if (c.width!==W||c.height!==H){ c.width=W; c.height=H; } return [W,H]; },
+  teken(){
+    const c=this.canvas, th=app.th(), [W,H]=this.maat(), ctx=c.getContext('2d');
+    ctx.fillStyle=th.bg; ctx.fillRect(0,0,W,H);
+    if (!this.R || W<20 || H<20) return;
+    const z=this.zoom, ixA=new Int32Array(W), iyA=new Int32Array(H), xs=[], ys=[];
+    for (let x=0;x<W;x++){ const v=Math.floor(this.cx+(x+0.5-W/2)/z+0.5); if (!xs.length||xs[xs.length-1]!==v) xs.push(v); ixA[x]=xs.length-1; }
+    for (let y=0;y<H;y++){ const v=Math.floor(this.cy-(y+0.5-H/2)/z+0.5); if (!ys.length||ys[ys.length-1]!==v) ys.push(v); iyA[y]=ys.length-1; }
+    const S=symRaster(this.R,this.a,this.h,this.v,xs,ys,this.cNul), cache=new Map();
+    const img=ctx.createImageData(W,H), d=img.data, rast=hexRgb(th.raster), lijnen=z>=4;
+    for (let y=0;y<H;y++){ const r=iyA[y], rand=lijnen && y>0 && iyA[y]!==iyA[y-1];
+      for (let x=0;x<W;x++){ let kl;
+        if (rand || (lijnen && x>0 && ixA[x]!==ixA[x-1])) kl=rast;
+        else { const s=S[r*xs.length+ixA[x]]; kl=cache.get(s); if (!kl){ kl=this.kleur(s,th); cache.set(s,kl); } }
+        const o=(y*W+x)*4; d[o]=kl[0]; d[o+1]=kl[1]; d[o+2]=kl[2]; d[o+3]=255; } }
+    ctx.putImageData(img,0,0);
+    const [x0,y0]=this.naarScherm(0,0);
+    ctx.strokeStyle=th.tekst; ctx.lineWidth=1; ctx.setLineDash([2,3]);
+    ctx.beginPath(); ctx.moveTo(x0+0.5,0); ctx.lineTo(x0+0.5,H); if (this.v!==null){ ctx.moveTo(0,y0+0.5); ctx.lineTo(W,y0+0.5); } ctx.stroke(); ctx.setLineDash([]);
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    if (z>=30 && xs.length*ys.length<=2500){
+      ctx.font=`${Math.max(9,Math.min(18,(z/2.6)|0))}px Segoe UI, sans-serif`;
+      for (let r=0;r<ys.length;r++) for (let q=0;q<xs.length;q++){ const s=S[r*xs.length+q];
+        if (s>1||s===0){ const [rr,gg,bb]=this.kleur(s,th), licht=0.299*rr+0.587*gg+0.114*bb>150, [x,y]=this.naarScherm(xs[q],ys[r]);
+          ctx.fillStyle=licht?'#000':'#fff'; ctx.fillText(s===0?'∞':String(s),x,y); } } }
+    const stap=this.labelStap();
+    ctx.fillStyle=th.tekst; ctx.font='11px Segoe UI, sans-serif';
+    if (stap){
+      ctx.textBaseline='top';
+      for (let xv=Math.ceil(xs[0]/stap)*stap; xv<=xs[xs.length-1]; xv+=stap){ const [x]=this.naarScherm(xv,0); ctx.fillText(String(xv),x,3); }
+      ctx.font='bold 12px Segoe UI, sans-serif'; ctx.textAlign='right'; ctx.fillText(`a${this.h+1} →`,W-4,16);
+      if (this.v!==null){ ctx.font='11px Segoe UI, sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+        for (let yv=Math.ceil(ys[ys.length-1]/stap)*stap; yv<=ys[0]; yv+=stap){ const [,y]=this.naarScherm(0,yv); ctx.fillText(String(yv),3,y); }
+        ctx.font='bold 12px Segoe UI, sans-serif'; ctx.textBaseline='top'; ctx.fillText(`↑ a${this.v+1}`,28,16); }
+    }
+    if (this.sel){ const [x,y]=this.naarScherm(...this.sel), h=Math.max(z/2,6);
+      ctx.lineCap='round'; ctx.strokeStyle='#fff'; ctx.lineWidth=5; ctx.strokeRect(x-h-2,y-h-2,2*h+4,2*h+4);
+      ctx.strokeStyle='#000'; ctx.lineWidth=2.5; ctx.strokeRect(x-h,y-h,2*h,2*h);
+      for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const a=h+5, b=h+22;
+        for (const [kl,w] of [['#fff',5],['#000',2]]){ ctx.strokeStyle=kl; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x+dx*a,y+dy*a); ctx.lineTo(x+dx*b,y+dy*b); ctx.stroke(); } } }
+    if (!this.zweeft) $('kaartstatus').textContent=`zoom: ${+z.toPrecision(3)} px per veld`;
+  },
+  labelStap(){ for (const s of [1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000]) if (s*this.zoom>=40) return s; return null; },
+  naarScherm(x,y){ const c=this.canvas; return [c.width/2+(x-this.cx)*this.zoom, c.height/2-(y-this.cy)*this.zoom]; },
+  naarVeld(x,y){ const c=this.canvas; return [Math.floor(this.cx+(x-c.width/2)/this.zoom+0.5), Math.floor(this.cy-(y-c.height/2)/this.zoom+0.5)]; },
+  zoomOm(f,x,y){ const c=this.canvas; x=x===undefined?c.width/2:x; y=y===undefined?c.height/2:y;
+    const ax=this.cx+(x-c.width/2)/this.zoom, ay=this.cy-(y-c.height/2)/this.zoom;
+    this.zoom=Math.min(150,Math.max(0.002,this.zoom*f)); this.cx=ax-(x-c.width/2)/this.zoom; this.cy=ay+(y-c.height/2)/this.zoom; this.plan(); },
+  schuif(dx,dy){ const s=Math.max(1,Math.round(60/this.zoom)); this.cx+=dx*s; this.cy+=dy*s; this.plan(); },
+  volgSelectie(){
+    if (!this.sel) return; const W=this.canvas.width, H=this.canvas.height; if (W<20||H<20) return;
+    const [x,y]=this.naarScherm(...this.sel);
+    if (!(-W<x && x<2*W && -H<y && y<2*H)){ this.cx=this.sel[0]; this.cy=this.sel[1]; }
+    else { const m=Math.min(Math.max(2*this.zoom,50),W/3,H/3);
+      if (x<m) this.cx-=(m-x)/this.zoom; else if (x>W-m) this.cx+=(x-(W-m))/this.zoom;
+      if (y<m) this.cy+=(m-y)/this.zoom; else if (y>H-m) this.cy-=(y-(H-m))/this.zoom; }
+    this.plan();
+  },
+  centreer(){ if (this.sel){ this.cx=this.sel[0]; this.cy=this.sel[1]; this.plan(); } }
+};
+(function(){
+  const c=kaart.canvas, pos=e=>{ const r=c.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; };
+  c.addEventListener('pointerdown',e=>{ c.focus(); c.setPointerCapture(e.pointerId); const [x,y]=pos(e); kaart.sleep={x,y,cx:kaart.cx,cy:kaart.cy,bewogen:false}; });
+  c.addEventListener('pointermove',e=>{ const [x,y]=pos(e);
+    if (kaart.sleep){ const s=kaart.sleep; if (Math.abs(x-s.x)+Math.abs(y-s.y)>4) s.bewogen=true;
+      if (s.bewogen){ kaart.cx=s.cx-(x-s.x)/kaart.zoom; kaart.cy=s.cy+(y-s.y)/kaart.zoom; kaart.plan(); } }
+    if (!kaart.R) return; const [vx,vy]=kaart.naarVeld(x,y), s=kaart.sBij(vx,vy);
+    const tekst=s===-1?'geen beweging':s===0?'s = ∞ (cirkel)':`s = ${s}`;
+    kaart.zweeft=true; $('kaartstatus').textContent=`a${kaart.h+1} = ${vx}${kaart.v!==null?`, a${kaart.v+1} = ${vy}`:''}:  ${tekst}    (klik om te kiezen)`; });
+  c.addEventListener('pointerleave',()=>{ kaart.zweeft=false; });
+  c.addEventListener('pointerup',e=>{ if (kaart.sleep && !kaart.sleep.bewogen){ const [x,y]=pos(e); app.kiesA(...kaart.naarVeld(x,y)); } kaart.sleep=null; });
+  c.addEventListener('wheel',e=>{ e.preventDefault(); const [x,y]=pos(e); kaart.zoomOm(e.deltaY<0?1.15:1/1.15,x,y); },{passive:false});
+  c.addEventListener('keydown',e=>{ if (e.key==='+'){ kaart.zoomOm(1.4); e.preventDefault(); } else if (e.key==='-'){ kaart.zoomOm(1/1.4); e.preventDefault(); } else if (e.key==='Home'){ kaart.centreer(); e.preventDefault(); } });
+  $('as_h').addEventListener('change',()=>kaart.assenGewijzigd('h'));
+  $('as_v').addEventListener('change',()=>kaart.assenGewijzigd('v'));
+  $('zoomin').onclick=()=>kaart.zoomOm(1.4); $('zoomuit').onclick=()=>kaart.zoomOm(1/1.4); $('naarsel').onclick=()=>kaart.centreer();
+  new ResizeObserver(()=>kaart.plan()).observe($('kaartwrap'));
+})();
+
+/* ---------------------------------------------------------------- app */
+const app = {
+  sys:null, tekenaar:null, frac:0, running:false, raf:null, tStart:0, fracStart:0, duur:15,
+  exportBezig:false, herberekenId:null, hertekenId:null, behoud:false, orde:0,
+  vars:{R:[],typ:[],a:[],th:[]},
+  bewaard:{'R0':'6','R1':'3','R2':'1','a0':'1','a1':'1','th0':'0','th1':'0'},
+  th(){ return $('donker').checked ? THEMA.donker : THEMA.licht; },
+
+  /* ----- parametertabel ----- */
+  bewaarWaarden(){
+    this.vars.R.forEach((el,k)=>this.bewaard['R'+k]=el.value);
+    this.vars.typ.forEach((el,k)=>this.bewaard['typ'+(k+1)]=el.value);
+    this.vars.a.forEach((el,j)=>this.bewaard['a'+j]=el.value);
+    this.vars.th.forEach((el,j)=>this.bewaard['th'+j]=el.value);
+  },
+  bouwParameters(n){
+    this.bewaarWaarden();
+    const kl=THEMA.licht, rijen=['<tr><th>cirkel</th><th>|R|</th><th>type</th><th>a</th><th>θ (°)</th></tr>'];
+    for (let k=0;k<=n;k++){
+      const R=(this.bewaard['R'+k]||'1').replace('-','')||'1';
+      let rij=`<tr><td style="color:${cirkelKleur(kl,k+1)};font-weight:600">${k+1}${k===0?' (vast)':''}</td>`+
+        `<td><input type="number" min="1" max="1000" step="1" data-r="${k}" value="${R}"></td>`;
+      rij+= k===0 ? '<td>vast</td>' : `<td><select data-typ="${k}"><option${(this.bewaard['typ'+k]||'epi')==='epi'?' selected':''}>epi</option><option${this.bewaard['typ'+k]==='hypo'?' selected':''}>hypo</option></select></td>`;
+      if (k===n) rij+='<td>—</td><td>—</td>';
+      else rij+=`<td><input type="number" min="-100000" max="100000" step="1" data-a="${k}" value="${this.bewaard['a'+k]||'1'}"></td>`+
+                `<td><input type="number" min="-15" max="360" step="15" data-th="${k}" value="${this.bewaard['th'+k]||'0'}" style="width:52px"></td>`;
+      rijen.push(rij+'</tr>');
+    }
+    const T=$('paramtabel'); T.innerHTML=rijen.join('');
+    this.vars={R:[...T.querySelectorAll('[data-r]')], typ:[...T.querySelectorAll('[data-typ]')],
+               a:[...T.querySelectorAll('[data-a]')], th:[...T.querySelectorAll('[data-th]')]};
+    T.querySelectorAll('input,select').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>this.parameterGewijzigd()));
+    // theta: altijd per 15° en rond (0 -> 345 naar beneden, 345 -> 0 naar boven)
+    this.vars.th.forEach(el=>el.addEventListener('input',()=>{ if (el.value==='-15') el.value='345'; else if (el.value==='360') el.value='0'; }));
+    this.orde=n; kaart.zetOrde(n);
+  },
+  ordeGewijzigd(){
+    const n=parseInt($('n').value); if (isNaN(n)) return;
+    if (n<1||n>N_MAX_ORDE){ $('n').value=Math.min(N_MAX_ORDE,Math.max(1,n)); return this.ordeGewijzigd(); }
+    if (n===this.orde) return;
+    this.bouwParameters(n); this.planHerberekening(100);
+  },
+
+  /* ----- weergave ----- */
+  weergave(){
+    let lijn=parseFloat(String($('lijn').value).replace(',','.')); lijn=isFinite(lijn)?Math.min(20,Math.max(0.5,lijn)):2;
+    const v=$('verloop').value;
+    return {spoorLijn:lijn, gradient:(v in GRADIENTEN)?v:null, kleur:this.eigenKleur||null};
+  },
+  verloopGewijzigd(teken=true){
+    const vast=!($('verloop').value in GRADIENTEN); $('kleur').disabled=!vast;
+    if (!this.eigenKleur) $('kleur').value=this.th().spoor;
+    if (teken) this.planHertekenen();
+  },
+  wisselThema(){ document.body.classList.toggle('donker',$('donker').checked); this.naarUrl(); this.verloopGewijzigd(false); this.tekenAlles(); kaart.plan(); if (this.sys) this.updateAnalyse(); },
+
+  /* ----- interactie ----- */
+  pijl(e,dx,dy,stap){
+    const el=document.activeElement;
+    if (el && (el.tagName==='INPUT'||el.tagName==='SELECT'||el.tagName==='TEXTAREA')) return;
+    e.preventDefault();
+    if (stap===0){ kaart.schuif(dx,dy); return; }
+    const h=kaart.h, v=kaart.v; if (dy && v===null) return;
+    const x=parseInt(this.vars.a[h].value)+dx*stap, y=v!==null ? parseInt(this.vars.a[v].value)+dy*stap : 0;
+    if (isNaN(x)||isNaN(y)) return;
+    this.zetA(x,y); kaart.sel=[x,y]; kaart.volgSelectie(); this.planHerberekening(150);
+  },
+  zetA(x,y){ this.vars.a[kaart.h].value=x; if (kaart.v!==null) this.vars.a[kaart.v].value=y; },
+  kiesA(x,y){ this.zetA(x,y); this.start(false); },
+  zetReC(x){
+    let im=0; try { im=leesComplex($('c').value)[1]; } catch(e){}
+    $('cre').value=x; $('crelabel').textContent=x.toFixed(2);
+    this.behoud=true; $('c').value=cTekst([x,im]); this.parameterGewijzigd();
+  },
+  syncSchuiver(){ try { const c=leesComplex($('c').value); $('cre').value=Math.max(0,Math.min(15,c[0])); $('crelabel').textContent=c[0].toFixed(2); } catch(e){} },
+  parameterGewijzigd(){ this.planHerberekening(this.behoud?120:250); },
+  planHerberekening(ms){ clearTimeout(this.herberekenId); this.herberekenId=setTimeout(()=>{ const b=this.behoud; this.behoud=false; this.start(false,b); },ms); },
+
+  /* ----- invoer ----- */
+  leesInvoer(){
+    const geheel=el=>{ const s=String(el.value).trim(); if (!/^-?\d+$/.test(s)) throw new Error('stralen, a, theta en duur moeten gehele getallen zijn.'); return parseInt(s); };
+    const Rabs=this.vars.R.map(geheel), a=this.vars.a.map(geheel), th=this.vars.th.map(geheel), duur=geheel($('duur'));
+    const c=leesComplex($('c').value), n=Rabs.length-1;
+    if (n<1||n>N_MAX_ORDE) throw new Error(`n moet tussen 1 en ${N_MAX_ORDE} liggen.`);
+    if (Rabs.some(x=>x<=0)) throw new Error('alle |R| moeten positieve gehele getallen zijn.');
+    const R=[Rabs[0]];
+    for (let k=1;k<=n;k++){ const hypo=this.vars.typ[k-1].value==='hypo', tv=R[k-1]>0?1:-1;
+      R.push((hypo?-tv:tv)*Rabs[k]);
+      if (hypo && Rabs[k]===Rabs[k-1]) throw new Error(`hypo met |R${k+1}| = |R${k}| kan niet: de middelpunten vallen samen (A${k} = 0).`); }
+    if (th.some(x=>x<0||x>359)) throw new Error('alle theta moeten tussen 0 en 359 liggen.');
+    if (duur<1||duur>300) throw new Error('de duur moet tussen 1 en 300 seconden liggen.');
+    return [{R,a,theta:th,c},duur];
+  },
+
+  /* ----- animatie tekenen ----- */
+  planHertekenen(){ if (this.orde) this.naarUrl(); clearTimeout(this.hertekenId); this.hertekenId=setTimeout(()=>this.tekenAlles(),60); },
+  tekenAlles(){
+    const c=$('anim'), th=this.th(), dpr=window.devicePixelRatio||1;
+    const W=Math.max(1,Math.round(c.clientWidth*dpr)), H=Math.max(1,Math.round(c.clientHeight*dpr));
+    c.width=W; c.height=H; const ctx=c.getContext('2d'); ctx.fillStyle=th.bg; ctx.fillRect(0,0,W,H);
+    this.tekenaar=null; if (!this.sys || W<50 || H<50) return;
+    this.tekenaar=new Tekenaar(this.sys,th,W,H,{lijn:2*dpr, ...this.weergave(), spoorLijn:this.weergave().spoorLijn*dpr});
+    this.tekenaar.beeld(this.frac,c); this.updateInfo();
+  },
+  updateDynamisch(){ if (!this.tekenaar) return; this.tekenaar.beeld(this.frac,$('anim')); this.updateInfo(); },
+  updateInfo(){ const s=this.sys, sr=s.s===0?'∞ (cirkel)':String(s.s);
+    $('info').textContent=`n = ${s.n}    g = ${s.g}    ν = (${s.an.actief.map(k=>s.nu[k]).join(', ')})    rotatiesymmetrie s = ${sr}    c = ${cTekst(s.c)}    punten: ${s.N}    t = ${(2*Math.PI*this.frac).toFixed(3)} / ${(2*Math.PI).toFixed(3)} rad (${(100*this.frac).toFixed(1)}%)`; },
+  updateAnalyse(){ $('analyse').innerHTML=analyseHtml(this.sys); },
+
+  /* ----- animatie besturen ----- */
+  stopTimer(){ if (this.raf) cancelAnimationFrame(this.raf); this.raf=null; },
+  start(centreer=true, behoud=false){
+    const oudeFrac=this.frac, liep=this.running; this.stopTimer();
+    try {
+      const [p,duur]=this.leesInvoer(); this.duur=duur;
+      kaart.zetParameters(p.R,p.a,centreer,p.c[0]===0&&p.c[1]===0);
+      if (!centreer) kaart.volgSelectie();
+      this.sys=new Systeem(p.R,p.a,p.theta,p.c);
+    } catch(e){
+      this.running=false; this.sys=null; this.tekenaar=null;
+      const c=$('anim'); c.getContext('2d').clearRect(0,0,c.width,c.height);
+      $('info').textContent='Ongeldige invoer: '+e.message; return;
+    }
+    this.frac=behoud?oudeFrac:0; this.running=(liep||!behoud) && this.frac<1;
+    this.fracStart=this.frac; this.tStart=performance.now();
+    $('pauze').textContent=this.running?'Pauze':'Verder';
+    this.tekenAlles(); this.updateAnalyse(); this.naarUrl();
+    if (this.running) this.raf=requestAnimationFrame(()=>this.tick());
+  },
+  tick(){
+    this.raf=null; if (!this.running||!this.sys) return;
+    this.frac=Math.min(1,this.fracStart+(performance.now()-this.tStart)/1000/this.duur);
+    this.updateDynamisch();
+    if (this.frac<1) this.raf=requestAnimationFrame(()=>this.tick()); else { this.running=false; $('pauze').textContent='Pauze'; }
+  },
+  pauze(){
+    if (!this.sys||this.frac>=1) return;
+    if (this.running){ this.running=false; this.stopTimer(); this.fracStart=this.frac; $('pauze').textContent='Verder'; }
+    else { this.running=true; this.fracStart=this.frac; this.tStart=performance.now(); $('pauze').textContent='Pauze'; this.raf=requestAnimationFrame(()=>this.tick()); }
+  },
+  reset(){ this.stopTimer(); this.running=false; if (!this.sys) return; this.frac=this.fracStart=0; $('pauze').textContent='Verder'; this.updateDynamisch(); },
+
+  /* ----- export ----- */
+  zetExportKnoppen(aan){ ['exp_mp4','exp_lottie','exp_svg'].forEach(id=>$(id).disabled=!aan); },
+  async exporteer(soort){
+    if (this.exportBezig) return;
+    let p, duur, sys;
+    try { [p,duur]=this.leesInvoer(); sys=new Systeem(p.R,p.a,p.theta,p.c); } catch(e){ alert('Ongeldige invoer: '+e.message); return; }
+    const opties=this.weergave(), naam=bestandsnaam(sys), grootte=parseInt($('res').value), fps=parseInt($('fps').value), th=this.th();
+    const frac=this.frac, alleen=$('svg_alleen').checked, bg=$('svg_bg').checked;
+    let ext, mime, beschrijving;
+    if (soort==='svg'){ ext='svg'; mime='image/svg+xml'; beschrijving='SVG-beeld'; }
+    else if (soort==='lottie'){ ext='json'; mime='application/json'; beschrijving='Lottie-animatie'; }
+    else {
+      if (typeof MediaRecorder==='undefined'){ alert('Deze browser ondersteunt geen video-opname (MediaRecorder).'); return; }
+      const kandidaten=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+      mime=kandidaten.find(m=>MediaRecorder.isTypeSupported(m));
+      if (!mime){ alert('Geen ondersteund videoformaat gevonden.'); return; }
+      ext=mime.startsWith('video/mp4')?'mp4':'webm'; beschrijving=ext==='mp4'?'MP4-video':'WebM-video';
+    }
+    // eerst de map en bestandsnaam laten kiezen, pas daarna de export starten
+    const handle=await kiesBestand(naam, ext, mime, beschrijving);
+    if (handle==='geannuleerd'){ $('exportlabel').textContent='Export geannuleerd.'; return; }
+    this.exportBezig=true; this.zetExportKnoppen(false);
+    try {
+      if (soort==='svg'){
+        $('exportlabel').textContent=await schrijf(handle, maakSvg(sys,th,grootte,{...opties,frac,alleenCurve:alleen,achtergrond:bg}), naam+'.svg', mime);
+      } else if (soort==='lottie'){
+        $('exportlabel').textContent='Export bezig…';
+        $('exportlabel').textContent=await schrijf(handle, JSON.stringify(maakLottie(sys,th,grootte,fps,duur,opties)), naam+'.json', mime);
+      } else {
+        const blob=await this.neemVideoOp(sys,th,grootte,fps,duur,opties,mime);
+        $('exportlabel').textContent=(await schrijf(handle, blob, naam+'.'+ext, mime))+(ext==='webm'?' (deze browser maakt geen MP4; WebM gebruikt)':'');
+      }
+    } catch(e){
+      $('exportlabel').textContent='Export mislukt: '+(e && e.message ? e.message : e);
+    } finally { this.exportBezig=false; this.zetExportKnoppen(true); }
+  },
+  neemVideoOp(sys,th,grootte,fps,duur,opties,mime){
+    return new Promise((klaar,fout)=>{
+      const doek=document.createElement('canvas'); doek.width=grootte; doek.height=grootte;
+      const basis=grootte/450, tek=new Tekenaar(sys,th,grootte,grootte,{lijn:basis,spoorLijn:opties.spoorLijn*basis/2,gradient:opties.gradient,kleur:opties.kleur});
+      const stroom=doek.captureStream(0), spoor=stroom.getVideoTracks()[0];
+      const rec=new MediaRecorder(stroom,{mimeType:mime,videoBitsPerSecond:Math.round(grootte*grootte*fps*0.25)});
+      const stukken=[]; rec.ondataavailable=e=>{ if (e.data.size) stukken.push(e.data); };
+      rec.onerror=e=>fout(e.error||e);
+      rec.onstop=()=>klaar(new Blob(stukken,{type:mime}));
+      const N=Math.max(1,Math.round(fps*duur)); let f=0;
+      rec.start(); const t0=performance.now();
+      const volgende=()=>{
+        tek.beeld(f/N,doek); spoor.requestFrame();
+        $('exportlabel').textContent=`Export bezig… ${Math.round(100*f/N)}% (opname loopt in echte tijd)`;
+        f++;
+        if (f>N){ setTimeout(()=>rec.stop(),1000/fps); return; }
+        setTimeout(volgende, Math.max(0, t0+f*1000/fps-performance.now()));
+      };
+      volgende();
+    });
+  },
+
+  /* ----- URL-parameters ----- */
+  naarUrl(){
+    const q=new URLSearchParams();
+    q.set('n', this.orde);
+    q.set('R', this.vars.R.map(el=>el.value).join(','));
+    q.set('type', this.vars.typ.map(el=>el.value==='hypo'?'H':'E').join(''));
+    q.set('a', this.vars.a.map(el=>el.value).join(','));
+    q.set('t', this.vars.th.map(el=>el.value).join(','));
+    q.set('c', $('c').value.trim());
+    q.set('duur', $('duur').value);
+    if ($('lijn').value!=='2') q.set('lijn', $('lijn').value);
+    if ($('verloop').value!==GEEN_VERLOOP) q.set('verloop', $('verloop').value);
+    if (this.eigenKleur) q.set('kleur', this.eigenKleur);
+    if ($('donker').checked) q.set('donker','1');
+    q.set('h', $('as_h').value); q.set('v', $('as_v').value);
+    try { history.replaceState(null,'', location.pathname+'?'+q.toString()); } catch(e){}
+    return location.href.split('?')[0]+'?'+q.toString();
+  },
+  vanUrl(){
+    const q=new URLSearchParams(location.search);
+    if (![...q.keys()].length) return 2;
+    const lijst=x=>(x||'').split(/[,;_ ]+/).filter(y=>y!=='');
+    let R=lijst(q.get('R')), typ=(q.get('type')||'').toUpperCase().replace(/[^EH]/g,''), a=lijst(q.get('a')), t=lijst(q.get('t'));
+    let c=q.get('c');
+    if (q.get('curve')){                              // ook de code uit de bestandsnaam is geldig
+      const d=leesCurveCode(q.get('curve'));
+      if (d){ R=d.R; typ=d.typ; a=d.a; t=d.t; if (d.c) c=d.c; }
+    }
+    let n=parseInt(q.get('n'));
+    if (isNaN(n)) n=Math.max(1,R.length-1);
+    n=Math.min(N_MAX_ORDE,Math.max(1,n));
+    R.forEach((x,k)=>this.bewaard['R'+k]=String(x).replace('-',''));
+    typ.split('').forEach((x,k)=>this.bewaard['typ'+(k+1)]=x==='H'?'hypo':'epi');
+    a.forEach((x,j)=>this.bewaard['a'+j]=x);
+    t.forEach((x,j)=>this.bewaard['th'+j]=x);
+    if (c!==null && c!==undefined) $('c').value=c;
+    if (q.get('duur')) $('duur').value=q.get('duur');
+    if (q.get('lijn')) $('lijn').value=q.get('lijn');
+    if (q.get('verloop') && (q.get('verloop') in GRADIENTEN)) $('verloop').value=q.get('verloop');
+    if (q.get('kleur') && /^#[0-9a-fA-F]{6}$/.test(q.get('kleur'))){ this.eigenKleur=q.get('kleur'); $('kleur').value=this.eigenKleur; }
+    if (q.get('donker')==='1'){ $('donker').checked=true; document.body.classList.add('donker'); }
+    this.urlAssen=[q.get('h'),q.get('v')];
+    $('n').value=n;
+    return n;
+  }
+};
+
+/* Code zoals in de bestandsnaam, bv. R7H5H3H2AM5_14_M7T15_15_15C1p5_M0p2i */
+function leesCurveCode(code){
+  const m=String(code).trim().match(/^R(\d+)((?:[EH]\d+)+)A([0-9Mp_]+?)(?:T([0-9Mp_]+?))?(?:C(M?[0-9p]+)(?:_(M?[0-9p]+)i)?)?$/);
+  if (!m) return null;
+  const getal=x=>x.replace('M','-').replace('p','.');
+  const R=[m[1]], typ=[];
+  for (const [,tp,r] of m[2].matchAll(/([EH])(\d+)/g)){ typ.push(tp); R.push(r); }
+  const a=m[3].split('_').map(getal), t=m[4]?m[4].split('_').map(getal):a.map(()=>'0');
+  let c=null;
+  if (m[5]!==undefined){ const re=getal(m[5]); c=m[6]!==undefined ? `${re}${getal(m[6]).startsWith('-')?'':'+'}${getal(m[6])}i` : re; }
+  return {R, typ:typ.join(''), a, t, c};
+}
+
+/* ---------------------------------------------------------------- koppelingen */
+$('verloop').innerHTML=[GEEN_VERLOOP].concat(Object.keys(GRADIENTEN)).map(x=>`<option>${x}</option>`).join('');
+$('n').addEventListener('input',()=>app.ordeGewijzigd());
+$('duur').addEventListener('input',()=>app.parameterGewijzigd());
+$('c').addEventListener('input',()=>{ app.syncSchuiver(); app.parameterGewijzigd(); });
+$('cre').addEventListener('input',()=>app.zetReC(Math.round(parseFloat($('cre').value)*100)/100));
+$('cre1').onclick=()=>app.zetReC(1);
+$('lijn').addEventListener('input',()=>app.planHertekenen());
+$('verloop').addEventListener('change',()=>app.verloopGewijzigd());
+$('kleur').addEventListener('input',()=>{ app.eigenKleur=$('kleur').value; app.planHertekenen(); });
+$('herstart').onclick=()=>app.start(false); $('pauze').onclick=()=>app.pauze(); $('reset').onclick=()=>app.reset();
+$('donker').addEventListener('change',()=>app.wisselThema());
+$('exp_mp4').onclick=()=>app.exporteer('mp4'); $('exp_lottie').onclick=()=>app.exporteer('lottie'); $('exp_svg').onclick=()=>app.exporteer('svg');
+$('anim').addEventListener('pointerdown',()=>$('anim').focus());
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('actief',x===t));
+  document.querySelectorAll('.tabinhoud').forEach(x=>x.classList.toggle('actief',x.id===t.dataset.tab));
+  kaart.plan(); }));
+document.addEventListener('keydown',e=>{
+  const r={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key]; if (!r) return;
+  app.pijl(e,r[0],r[1], e.ctrlKey?0:(e.shiftKey?10:1));
+});
+new ResizeObserver(()=>app.planHertekenen()).observe($('animwrap'));
+// verschuifbare grenzen tussen de zones
+function goot(id, zone, teken){ const g=$(id); g.addEventListener('pointerdown',e=>{ g.setPointerCapture(e.pointerId);
+  const x0=e.clientX, w0=$(zone).getBoundingClientRect().width;
+  const mv=ev=>{ const w=Math.max(220,w0+teken*(ev.clientX-x0)); $(zone).style.flex='none'; $(zone).style.width=w+'px'; };
+  const up=()=>{ g.removeEventListener('pointermove',mv); g.removeEventListener('pointerup',up); };
+  g.addEventListener('pointermove',mv); g.addEventListener('pointerup',up); }); }
+goot('goot1','zone1',1); goot('goot2','zone3',-1);
+
+app.verloopGewijzigd(false);
+{
+  const n=app.vanUrl();
+  app.bouwParameters(n);
+  if (app.urlAssen){                                   // gekozen kaartassen uit de link
+    const [h,v]=app.urlAssen, hs=$('as_h'), vs=$('as_v');
+    if (h && [...hs.options].some(o=>o.value===h)) hs.value=h;
+    if (v && [...vs.options].some(o=>o.value===v) && v!==hs.value) vs.value=v;
+    kaart.leesAssen();
+  }
+}
+let inIframe=false; try { inIframe = window.self!==window.top; } catch(e){ inIframe=true; }
+if (inIframe) $('iframewaarschuwing').style.display='block';
+$('kopieerlink').onclick=async()=>{
+  const url=app.naarUrl();
+  try { await navigator.clipboard.writeText(url); $('linklabel').textContent='Link gekopieerd naar het klembord.'; }
+  catch(e){ prompt('Kopieer deze link:', url); }
+};
+$('as_h').addEventListener('change',()=>app.naarUrl()); $('as_v').addEventListener('change',()=>app.naarUrl());
+setTimeout(()=>app.start(true),50);
+</script>
+</body>
+</html>
